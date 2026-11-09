@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+.pytest_cache/
+.env
+data/processed/*.duckdb
+models/*.joblib
+models/model_metadata.json
+
+data/raw/*.csv
+wheels/
+.streamlit/secrets.toml
+
+.github/workflows/
