@@ -1,10 +1,15 @@
 from __future__ import annotations
 
+import sys
 from pathlib import Path
+
+# Ensure repo root is on path so `src` package is importable
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import joblib
 import pandas as pd
 import streamlit as st
+
 from src.features import prepare
 from src.profit import campaign_profit, sweep
 
