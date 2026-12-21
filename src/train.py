@@ -126,7 +126,7 @@ def main(path: Optional[str] = None, out_dir: str = ".") -> dict:
     results.to_csv(out / "reports" / "figures" / "model_comparison.csv", index=False)
 
     monthly_value = X_test["MonthlyCharges"].to_numpy() * 12
-    sweep(monthly_value).to_csv(
+    sweep(test_proba, monthly_value).to_csv(
         out / "reports" / "figures" / "profit_curve.csv", index=False
     )
 
