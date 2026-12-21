@@ -12,16 +12,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
     && rm -rf /var/lib/apt/lists/*
 
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
-
-COPY pyproject.toml ./
-RUN pip install --no-cache-dir -e .
-
+COPY requirements.txt pyproject.toml ./
 COPY src ./src
 COPY app ./app
 COPY scripts ./scripts
 COPY config ./config
+COPY .streamlit/config.toml ./.streamlit/config.toml
+COPY data/sample ./data/sample
+RUN pip install --no-cache-dir .
 
 EXPOSE 8501
 

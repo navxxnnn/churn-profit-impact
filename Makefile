@@ -27,7 +27,5 @@ train: ## Run the full training pipeline (data -> model -> profit curve)
 app: ## Launch the Streamlit app
 	streamlit run app/streamlit_app.py
 
-clean: ## Remove generated artifacts and caches
-	rm -rf .venv __pycache__ *.pyc .pytest_cache .ruff_cache \
-		data/processed models reports/figures .streamlit/secrets.toml \
-		*.duckdb *.joblib
+clean: ## Remove tool caches
+	$(PYTHON) -c "import shutil; [shutil.rmtree(p, ignore_errors=True) for p in ('.pytest_cache', '.ruff_cache', 'htmlcov')]"

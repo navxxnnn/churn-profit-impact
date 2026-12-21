@@ -21,8 +21,8 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 from xgboost import XGBClassifier
 
-from src.data import load_data
-from src.profit import sweep
+from src.data import SAMPLE, data_path, load_data
+from src.profit import load_config, sweep, targeting_fractions
 
 SEED = 42
 
@@ -71,6 +71,8 @@ def main(path: Optional[str] = None, out_dir: str = ".") -> dict:
         Metadata dict with ``winner``, ``test_roc_auc``, and ``test_pr_auc``.
     """
     out = Path(out_dir)
+    input_path = Path(path) if path else data_path()
+    synthetic_sample = input_path.resolve() == SAMPLE.resolve()
     df = load_data(path)
     X = df.drop(columns=["Churn"])
     y = df["Churn"]
@@ -83,9 +85,7 @@ def main(path: Optional[str] = None, out_dir: str = ".") -> dict:
     )
 
     candidates = {
-        "logistic": LogisticRegression(
-            max_iter=1500, class_weight="balanced", random_state=SEED
-        ),
+        "logistic": LogisticRegression(max_iter=1500, class_weight="balanced", random_state=SEED),
         "xgboost": XGBClassifier(
             n_estimators=300,
             max_depth=4,
@@ -114,34 +114,52 @@ def main(path: Optional[str] = None, out_dir: str = ".") -> dict:
 
     results = pd.DataFrame(rows).sort_values("val_pr_auc", ascending=False)
     winner = results.iloc[0]["model"]
-    model = fitted[winner].fit(
-        pd.concat([X_tr, X_val]), pd.concat([y_tr, y_val])
-    )
+    model = fitted[winner].fit(pd.concat([X_tr, X_val]), pd.concat([y_tr, y_val]))
     test_proba = model.predict_proba(X_test)[:, 1]
 
     (out / "models").mkdir(parents=True, exist_ok=True)
     (out / "reports" / "figures").mkdir(parents=True, exist_ok=True)
 
     joblib.dump(model, out / "models" / "churn_model.joblib")
-    results.to_csv(out / "reports" / "figures" / "model_comparison.csv", index=False)
+    public_results = results[["model"]] if synthetic_sample else results
+    public_results.to_csv(out / "reports" / "figures" / "model_comparison.csv", index=False)
 
-    monthly_value = X_test["MonthlyCharges"].to_numpy() * 12
-    sweep(test_proba, monthly_value).to_csv(
-        out / "reports" / "figures" / "profit_curve.csv", index=False
-    )
+    figures = out / "reports" / "figures"
+    if synthetic_sample:
+        # Do not publish performance or financial results from the demo dataset.
+        for name in ("campaign_scores.csv", "profit_curve.csv"):
+            (figures / name).unlink(missing_ok=True)
+    else:
+        config = load_config()
+        monthly_charges = X_test["MonthlyCharges"].to_numpy()
+        pd.DataFrame({"probability": test_proba, "monthly_charge": monthly_charges}).to_csv(
+            figures / "campaign_scores.csv", index=False
+        )
+        sweep(
+            test_proba,
+            monthly_charges * config.value_months,
+            ks=targeting_fractions(config),
+            save_rate=config.save_rate,
+            cost=config.contact_cost,
+        ).to_csv(figures / "profit_curve.csv", index=False)
 
     meta = {
         "winner": winner,
-        "test_roc_auc": roc_auc_score(y_test, test_proba),
-        "test_pr_auc": average_precision_score(y_test, test_proba),
+        "test_roc_auc": None if synthetic_sample else roc_auc_score(y_test, test_proba),
+        "test_pr_auc": None if synthetic_sample else average_precision_score(y_test, test_proba),
+        "synthetic_sample": synthetic_sample,
     }
-    (out / "models" / "model_metadata.json").write_text(
-        json.dumps(meta, indent=2)
-    )
-    print(results.to_string(index=False))
+    (out / "models" / "model_metadata.json").write_text(json.dumps(meta, indent=2))
+    print(public_results.to_string(index=False))
     print(json.dumps(meta, indent=2))
     return meta
 
 
 if __name__ == "__main__":
-    main()
+    import argparse
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--data", help="Input CSV (defaults to CHURN_DATA or the raw dataset)")
+    parser.add_argument("--out-dir", default=".", help="Artifact output directory")
+    args = parser.parse_args()
+    main(path=args.data, out_dir=args.out_dir)

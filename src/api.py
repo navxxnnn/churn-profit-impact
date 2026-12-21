@@ -48,9 +48,7 @@ class CustomerFeatures(BaseModel):
     StreamingMovies: str = Field(default="No", example="No")
     Contract: str = Field(default="Month-to-month", example="Month-to-month")
     PaperlessBilling: str = Field(default="Yes", example="Yes")
-    PaymentMethod: str = Field(
-        default="Electronic check", example="Electronic check"
-    )
+    PaymentMethod: str = Field(default="Electronic check", example="Electronic check")
     MonthlyCharges: float = Field(default=70.0, ge=0, example=70.0)
     TotalCharges: float = Field(default=840.0, ge=0, example=840.0)
 
@@ -109,6 +107,4 @@ def predict_batch(customers: list[CustomerFeatures]):
     prepared = prepare(df)
     model = get_model()
     probas = model.predict_proba(prepared)[:, 1]
-    return [
-        {"churn_probability": float(p)} for p in probas
-    ]
+    return [{"churn_probability": float(p)} for p in probas]

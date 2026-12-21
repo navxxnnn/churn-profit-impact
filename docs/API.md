@@ -74,7 +74,7 @@ Score multiple customers.
 
 ```bash
 # Train the model first
-python -m src.train
+python -m src.train --data data/sample/telco_churn_sample.csv
 
 # Start the API
 uvicorn src.api:app --reload

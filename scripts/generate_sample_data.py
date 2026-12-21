@@ -7,6 +7,7 @@ Usage:
     python scripts/generate_sample_data.py                 # 1,000 rows
     python scripts/generate_sample_data.py --rows 5000 --seed 7 --out data/sample/my.csv
 """
+
 import argparse
 from pathlib import Path
 
@@ -24,7 +25,9 @@ def generate(n_rows: int = 1000, seed: int = 42) -> pd.DataFrame:
     gender = pick(["Male", "Female"], [0.5, 0.5])
     senior = rng.binomial(1, 0.16, n)
     partner = pick(["Yes", "No"], [0.48, 0.52])
-    dependents = np.where(partner == "Yes", pick(["Yes", "No"], [0.5, 0.5]), pick(["Yes", "No"], [0.1, 0.9]))
+    dependents = np.where(
+        partner == "Yes", pick(["Yes", "No"], [0.5, 0.5]), pick(["Yes", "No"], [0.1, 0.9])
+    )
     contract = pick(["Month-to-month", "One year", "Two year"], [0.55, 0.21, 0.24])
 
     # Longer contracts -> longer tenure
@@ -36,15 +39,29 @@ def generate(n_rows: int = 1000, seed: int = 42) -> pd.DataFrame:
     multiple = np.where(phone == "No", "No phone service", pick(["Yes", "No"], [0.42, 0.58]))
     internet = pick(["DSL", "Fiber optic", "No"], [0.34, 0.44, 0.22])
 
-    addons = ["OnlineSecurity", "OnlineBackup", "DeviceProtection", "TechSupport", "StreamingTV", "StreamingMovies"]
+    addons = [
+        "OnlineSecurity",
+        "OnlineBackup",
+        "DeviceProtection",
+        "TechSupport",
+        "StreamingTV",
+        "StreamingMovies",
+    ]
     addon_probs = [0.35, 0.42, 0.42, 0.35, 0.48, 0.48]
     addon_cols = {}
     for col, p in zip(addons, addon_probs):
-        addon_cols[col] = np.where(internet == "No", "No internet service", np.where(rng.random(n) < p, "Yes", "No"))
+        addon_cols[col] = np.where(
+            internet == "No", "No internet service", np.where(rng.random(n) < p, "Yes", "No")
+        )
 
     paperless = pick(["Yes", "No"], [0.59, 0.41])
     payment = pick(
-        ["Electronic check", "Mailed check", "Bank transfer (automatic)", "Credit card (automatic)"],
+        [
+            "Electronic check",
+            "Mailed check",
+            "Bank transfer (automatic)",
+            "Credit card (automatic)",
+        ],
         [0.34, 0.23, 0.22, 0.21],
     )
 
@@ -76,17 +93,33 @@ def generate(n_rows: int = 1000, seed: int = 42) -> pd.DataFrame:
 
     ids = [f"{rng.integers(1000, 9999)}-SYN{i:05d}" for i in range(n)]
 
-    df = pd.DataFrame({
-        "customerID": ids, "gender": gender, "SeniorCitizen": senior, "Partner": partner,
-        "Dependents": dependents, "tenure": tenure, "PhoneService": phone, "MultipleLines": multiple,
-        "InternetService": internet, **addon_cols, "Contract": contract, "PaperlessBilling": paperless,
-        "PaymentMethod": payment, "MonthlyCharges": monthly, "TotalCharges": total_str, "Churn": churn,
-    })
+    df = pd.DataFrame(
+        {
+            "customerID": ids,
+            "gender": gender,
+            "SeniorCitizen": senior,
+            "Partner": partner,
+            "Dependents": dependents,
+            "tenure": tenure,
+            "PhoneService": phone,
+            "MultipleLines": multiple,
+            "InternetService": internet,
+            **addon_cols,
+            "Contract": contract,
+            "PaperlessBilling": paperless,
+            "PaymentMethod": payment,
+            "MonthlyCharges": monthly,
+            "TotalCharges": total_str,
+            "Churn": churn,
+        }
+    )
     return df
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     ap.add_argument("--rows", type=int, default=1000)
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--out", default="data/sample/telco_churn_sample.csv")
@@ -94,8 +127,10 @@ def main():
     df = generate(a.rows, a.seed)
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     df.to_csv(a.out, index=False)
-    print(f"Wrote {len(df):,} SYNTHETIC rows to {a.out} | churn rate {(df.Churn == 'Yes').mean():.1%} "
-          f"| tenure-0 rows {(df.tenure == 0).sum()}")
+    print(
+        f"Wrote {len(df):,} SYNTHETIC rows to {a.out} | churn rate {(df.Churn == 'Yes').mean():.1%} "
+        f"| tenure-0 rows {(df.tenure == 0).sum()}"
+    )
 
 
 if __name__ == "__main__":
