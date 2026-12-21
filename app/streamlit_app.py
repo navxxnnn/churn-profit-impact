@@ -3,15 +3,13 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-# Ensure repo root is on path so `src` package is importable
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import joblib
 import pandas as pd
 import streamlit as st
-
 from src.features import prepare
-from src.profit import campaign_profit, sweep
+from src.train import main as train_main
 
 st.set_page_config(
     page_title="Churn Profit Impact",
@@ -22,35 +20,46 @@ st.set_page_config(
 
 MODEL_PATH = Path("models/churn_model.joblib")
 
-# ---------------------------------------------------------------------------
-# Sidebar
-# ---------------------------------------------------------------------------
+# --- Sidebar ---
 st.sidebar.title("Navigation")
 page = st.sidebar.radio(
     "Go to",
     ["Customer Scorer", "Campaign Profit", "Model Performance", "About"],
     index=0,
 )
-
 st.sidebar.markdown("---")
 st.sidebar.caption(
     "Churn Profit Impact  •  End-to-end ML with business impact simulation"
 )
 
-# ---------------------------------------------------------------------------
-# Load model
-# ---------------------------------------------------------------------------
-if not MODEL_PATH.exists():
-    st.error(
-        "Model not found. Train first:\n\n```bash\npython -m src.train\n```"
+# --- Load or train model ---
+@st.cache_resource
+def load_model():
+    if MODEL_PATH.exists():
+        return joblib.load(MODEL_PATH)
+    return None
+
+model = load_model()
+
+if model is None:
+    st.warning("⚠️ No trained model found.")
+    st.info(
+        "Train on the included synthetic sample data to enable predictions. "
+        "This takes ~30 seconds and requires no external dataset."
     )
+    if st.button("🚀 Train Model (synthetic data)", type="primary"):
+        with st.spinner("Training model..."):
+            import os
+
+            os.environ["CHURN_DATA"] = "data/sample/telco_churn_sample.csv"
+            train_main(out_dir=".")
+        st.success("✅ Model trained and cached!")
+        st.rerun()
     st.stop()
 
-model = joblib.load(MODEL_PATH)
+model = load_model()
 
-# ---------------------------------------------------------------------------
-# Page: Customer Scorer
-# ---------------------------------------------------------------------------
+# --- Customer Scorer ---
 if page == "Customer Scorer":
     st.title("Customer Churn Risk Scorer")
     st.caption(
@@ -124,7 +133,9 @@ if page == "Customer Scorer":
         c1, c2, c3 = st.columns(3)
         c1.metric("Churn probability", f"{proba:.1%}")
         c2.metric("Retention value at risk", f"${monthly * 12:,.0f} / yr")
-        c3.metric("Recommended action", "Contact now" if proba >= 0.4 else "Monitor")
+        c3.metric(
+            "Recommended action", "Contact now" if proba >= 0.4 else "Monitor"
+        )
 
         if proba >= 0.70:
             st.error("🔴 High risk — prioritize for immediate retention outreach.")
@@ -133,9 +144,7 @@ if page == "Customer Scorer":
         else:
             st.success("🟢 Low risk — continue standard engagement.")
 
-# ---------------------------------------------------------------------------
-# Page: Campaign Profit
-# ---------------------------------------------------------------------------
+# --- Campaign Profit ---
 elif page == "Campaign Profit":
     st.title("Campaign Profit Simulator")
     st.caption(
@@ -155,18 +164,15 @@ elif page == "Campaign Profit":
         "This is a simulation based on business assumptions — not causal impact."
     )
 
-    # Use the last trained profit curve if available, otherwise show placeholder
     curve_path = Path("reports/figures/profit_curve.csv")
     if curve_path.exists():
         curve = pd.read_csv(curve_path)
         st.line_chart(curve.set_index("k")[["net_profit"]])
         st.dataframe(curve, use_container_width=True)
     else:
-        st.warning("No profit curve found. Run `python -m src.train` to generate one.")
+        st.warning("No profit curve found. Train the model first to generate one.")
 
-# ---------------------------------------------------------------------------
-# Page: Model Performance
-# ---------------------------------------------------------------------------
+# --- Model Performance ---
 elif page == "Model Performance":
     st.title("Model Performance")
     st.caption("Training results and model comparison.")
@@ -188,11 +194,9 @@ elif page == "Model Performance":
         st.write(f"**Test ROC-AUC:** {meta['test_roc_auc']:.3f}")
         st.write(f"**Test PR-AUC:** {meta['test_pr_auc']:.3f}")
     else:
-        st.warning("No training artifacts found. Run `python -m src.train` first.")
+        st.warning("No training artifacts found. Train the model first.")
 
-# ---------------------------------------------------------------------------
-# Page: About
-# ---------------------------------------------------------------------------
+# --- About ---
 else:
     st.title("About")
     st.markdown(
