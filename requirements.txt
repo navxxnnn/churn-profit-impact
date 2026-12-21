@@ -10,3 +10,6 @@ streamlit
 joblib
 pytest
 jupyter
+
+fastapi
+pydantic
