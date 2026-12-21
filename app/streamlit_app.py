@@ -5,7 +5,6 @@ from pathlib import Path
 import joblib
 import pandas as pd
 import streamlit as st
-from src.api import app as _  # noqa: F401  ensures API module imports cleanly
 from src.features import prepare
 from src.profit import campaign_profit, sweep
 
