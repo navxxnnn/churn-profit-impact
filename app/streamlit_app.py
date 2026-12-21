@@ -19,6 +19,7 @@ st.set_page_config(
 )
 
 MODEL_PATH = Path("models/churn_model.joblib")
+DATA_PATH = Path("data/sample/telco_churn_sample.csv")
 
 # --- Sidebar ---
 st.sidebar.title("Navigation")
@@ -32,8 +33,7 @@ st.sidebar.caption(
     "Churn Profit Impact  •  End-to-end ML with business impact simulation"
 )
 
-# --- Load or train model ---
-@st.cache_resource
+# --- Load model ---
 def load_model():
     if MODEL_PATH.exists():
         return joblib.load(MODEL_PATH)
@@ -41,23 +41,32 @@ def load_model():
 
 model = load_model()
 
+# --- Train if missing ---
 if model is None:
     st.warning("⚠️ No trained model found.")
+    if not DATA_PATH.exists():
+        st.error(
+            f"Sample data not found at `{DATA_PATH}`. "
+            "Please ensure `data/sample/telco_churn_sample.csv` is in the repo."
+        )
+        st.stop()
+
     st.info(
         "Train on the included synthetic sample data to enable predictions. "
-        "This takes ~30 seconds and requires no external dataset."
+        "This takes ~30 seconds."
     )
     if st.button("🚀 Train Model (synthetic data)", type="primary"):
-        with st.spinner("Training model..."):
-            import os
-
-            os.environ["CHURN_DATA"] = "data/sample/telco_churn_sample.csv"
-            train_main(out_dir=".")
-        st.success("✅ Model trained and cached!")
-        st.rerun()
+        try:
+            with st.spinner("Training model... please wait"):
+                import os
+                os.environ["CHURN_DATA"] = str(DATA_PATH)
+                train_main(out_dir=".")
+            st.success("✅ Model trained successfully!")
+            st.rerun()
+        except Exception as e:
+            st.error(f"❌ Training failed: {e}")
+            st.exception(e)
     st.stop()
-
-model = load_model()
 
 # --- Customer Scorer ---
 if page == "Customer Scorer":
