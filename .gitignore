@@ -16,3 +16,6 @@ dist/
 build/
 *.egg-info/
 .eggs/
+reports/figures/*.csv
+htmlcov/
+.coverage*

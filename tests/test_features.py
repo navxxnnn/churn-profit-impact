@@ -1,5 +1,7 @@
-import pandas as pd
 from pathlib import Path
+
+import pandas as pd
+
 from src.features import prepare
 
 FIXTURE = Path(__file__).parent / "fixtures" / "tiny_telco.csv"
@@ -22,7 +24,12 @@ def test_blank_total_charges_become_zero():
 
 def test_engineered_features_present_and_valid():
     df = prepare(pd.read_csv(FIXTURE))
-    for col in ["charges_per_month_of_tenure", "num_addon_services", "is_month_to_month", "has_autopay"]:
+    for col in [
+        "charges_per_month_of_tenure",
+        "num_addon_services",
+        "is_month_to_month",
+        "has_autopay",
+    ]:
         assert col in df
     assert df["num_addon_services"].between(0, 6).all()
     assert set(df["is_month_to_month"].unique()) <= {0, 1}

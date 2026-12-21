@@ -48,9 +48,7 @@ def prepare(df: pd.DataFrame) -> pd.DataFrame:
         df = df.drop(columns=["customerID"])
 
     tenure = df["tenure"].replace(0, np.nan)
-    df["charges_per_month_of_tenure"] = (df["TotalCharges"] / tenure).fillna(
-        df["MonthlyCharges"]
-    )
+    df["charges_per_month_of_tenure"] = (df["TotalCharges"] / tenure).fillna(df["MonthlyCharges"])
 
     addon_cols = [c for c in ADDONS if c in df.columns]
     df["num_addon_services"] = df[addon_cols].eq("Yes").sum(axis=1)

@@ -1,7 +1,9 @@
 """End-to-end smoke test on synthetic data: train -> save -> reload -> score."""
+
 import joblib
 import pandas as pd
 from generate_sample_data import generate
+
 from src.features import prepare
 from src.train import main as train
 
@@ -13,8 +15,12 @@ def test_train_end_to_end(tmp_path):
 
     assert meta["winner"] in {"logistic", "xgboost"}
     assert 0.5 < meta["test_roc_auc"] <= 1.0  # better than random on learnable synthetic signal
-    for f in ["models/churn_model.joblib", "models/model_metadata.json",
-              "reports/figures/model_comparison.csv", "reports/figures/profit_curve.csv"]:
+    for f in [
+        "models/churn_model.joblib",
+        "models/model_metadata.json",
+        "reports/figures/model_comparison.csv",
+        "reports/figures/profit_curve.csv",
+    ]:
         assert (tmp_path / f).exists()
 
     model = joblib.load(tmp_path / "models/churn_model.joblib")

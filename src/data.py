@@ -53,8 +53,8 @@ def main() -> None:
     Path("data/processed").mkdir(parents=True, exist_ok=True)
     con = duckdb.connect("data/processed/churn.duckdb")
     con.execute(
-        f"CREATE OR REPLACE TABLE customers AS "
-        f"SELECT * FROM read_csv_auto('{path.as_posix()}')"
+        "CREATE OR REPLACE TABLE customers AS SELECT * FROM read_csv_auto(?)",
+        [str(path)],
     )
     count = con.execute("SELECT COUNT(*) FROM customers").fetchone()[0]
     print(f"Loaded {count:,} rows from {path}")
