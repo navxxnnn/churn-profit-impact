@@ -1,0 +1,17 @@
+[tool.coverage.run]
+source = ["src"]
+omit = [
+    "src/__init__.py",
+    "*/tests/*",
+]
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "if __name__ == '__main__':",
+    "raise HTTPException",
+    "if TYPE_CHECKING:",
+]
+
+[tool.coverage.html]
+directory = htmlcov

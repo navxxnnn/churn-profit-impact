@@ -1,0 +1,18 @@
+# Profit simulation assumptions.
+# Edit these to reflect your business economics; defaults match README.md.
+
+campaign:
+  # Probability that a targeted churner is saved by the retention offer.
+  save_rate: 0.30
+  # Cost per customer contacted (outreach, discount, etc.).
+  contact_cost: 20.0
+  # Months of retained customer value counted per saved churner.
+  value_months: 12
+
+sweep:
+  # Minimum targeting fraction (fraction of customers contacted).
+  k_min: 0.02
+  # Maximum targeting fraction.
+  k_max: 0.50
+  # Step size between k values.
+  k_step: 0.02
